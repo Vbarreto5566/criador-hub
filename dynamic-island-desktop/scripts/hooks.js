@@ -9,10 +9,15 @@ const os = require('node:os')
 const path = require('node:path')
 
 const PORT = Number(process.env.CLAUDE_ISLAND_PORT) || 47821
-const MARKER = '/claude-island/event'
-const COMMAND =
-  `curl -s -m 2 -X POST -H 'Content-Type: application/json' --data-binary @- ` +
-  `http://127.0.0.1:${PORT}${MARKER} >/dev/null 2>&1 || true`
+// Marca das entradas da ilha. LEGACY_MARKER reconhece as da primeira versão (curl) para trocá-las.
+const MARKER = '--claude-island'
+const LEGACY_MARKER = '/claude-island/event'
+const RELAY = path.resolve(__dirname, 'relay.js')
+
+// `node "<relay>" --claude-island <porta>`: sem redirecionamento nem `||`, então roda igual em cmd,
+// PowerShell e bash. Barras normais no caminho valem no Windows e evitam escapar `\` no JSON e no shell.
+const buildCommand = (port = PORT, relay = RELAY) => `node "${relay.replace(/\\/g, '/')}" ${MARKER} ${port}`
+const COMMAND = buildCommand()
 
 // Só eventos estáveis: um nome desconhecido num settings.json pode invalidar o arquivo inteiro.
 const EVENTS = [
@@ -30,7 +35,7 @@ const defaultFile = () =>
   path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'settings.json')
 
 const isOurs = group =>
-  Array.isArray(group?.hooks) && group.hooks.some(h => typeof h?.command === 'string' && h.command.includes(MARKER))
+  Array.isArray(group?.hooks) && group.hooks.some(h => typeof h?.command === 'string' && (h.command.includes(MARKER) || h.command.includes(LEGACY_MARKER)))
 
 const read = file => {
   if (!fs.existsSync(file)) return {}
@@ -100,7 +105,7 @@ const status = file => {
       : `Não instalado em ${file}.`
 }
 
-module.exports = { install, uninstall, status, COMMAND, EVENTS, MARKER }
+module.exports = { install, uninstall, status, buildCommand, COMMAND, EVENTS, MARKER }
 
 if (require.main === module) {
   const [cmd, ...rest] = process.argv.slice(2)

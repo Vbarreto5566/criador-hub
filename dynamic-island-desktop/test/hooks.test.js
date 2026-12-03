@@ -43,3 +43,21 @@ test('arquivo inexistente é criado; JSON inválido não é sobrescrito', () => 
   assert.throws(() => install(bad), /JSON válido/)
   assert.equal(fs.readFileSync(bad, 'utf8'), '{ não é json')
 })
+
+const { buildCommand } = require('../scripts/hooks')
+
+test('o comando não usa sintaxe de shell e aceita caminhos do Windows com espaços', () => {
+  const cmd = buildCommand(47821, 'C:\\Users\\Maria Silva\\Projetos\\dynamic-island-desktop\\scripts\\relay.js')
+  assert.equal(cmd, 'node "C:/Users/Maria Silva/Projetos/dynamic-island-desktop/scripts/relay.js" --claude-island 47821')
+  assert.doesNotMatch(cmd, /[|&<>\\]/, 'sem pipe, redirecionamento nem barra invertida: roda igual em cmd, PowerShell e bash')
+})
+
+test('troca as entradas curl da primeira versão em vez de duplicá-las', () => {
+  const file = tmp()
+  const legacy = { type: 'command', command: "curl -s -X POST --data-binary @- http://127.0.0.1:47821/claude-island/event >/dev/null 2>&1 || true" }
+  fs.writeFileSync(file, JSON.stringify({ hooks: { Stop: [{ hooks: [legacy] }] } }))
+  install(file)
+  const stop = JSON.parse(fs.readFileSync(file, 'utf8')).hooks.Stop
+  assert.equal(stop.length, 1)
+  assert.match(stop[0].hooks[0].command, /^node /)
+})

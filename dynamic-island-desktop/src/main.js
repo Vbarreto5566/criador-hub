@@ -13,6 +13,7 @@ const CONTEXT_WINDOW = Number(process.env.CLAUDE_ISLAND_CONTEXT_WINDOW) || 200_0
 const TOP_OFFSET = process.env.CLAUDE_ISLAND_TOP === undefined ? 6 : Number(process.env.CLAUDE_ISLAND_TOP) || 0
 const WIN = { width: 560, height: 300 }
 const isMac = process.platform === 'darwin'
+const isWin = process.platform === 'win32'
 
 const store = createStore()
 let win = null
@@ -139,11 +140,13 @@ server.on('error', err => {
 
 // ── Bandeja: único jeito de sair, já que a janela não tem moldura ───────────────────────────
 const createTray = () => {
-  const icon = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'tray.png'))
+  const icon = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', isMac ? 'tray.png' : 'tray-light.png'))
   if (isMac) icon.setTemplateImage(true)
   tray = new Tray(icon)
   tray.setToolTip('Claude Dynamic Island')
-  const login = () => app.getLoginItemSettings().openAtLogin
+  // Fora do app empacotado o executável é o próprio electron: sem o caminho do projeto ele abriria vazio.
+  const loginArgs = app.isPackaged ? [] : [path.resolve(app.getAppPath())]
+  const login = () => app.getLoginItemSettings({ args: loginArgs }).openAtLogin
   const menu = () =>
     Menu.buildFromTemplate([
       { label: `Ouvindo em 127.0.0.1:${PORT}`, enabled: false },
@@ -151,13 +154,15 @@ const createTray = () => {
         label: 'Abrir ao iniciar o computador',
         type: 'checkbox',
         checked: login(),
-        click: item => app.setLoginItemSettings({ openAtLogin: item.checked }),
+        click: item => app.setLoginItemSettings({ openAtLogin: item.checked, args: loginArgs }),
       },
       { type: 'separator' },
       { label: 'Sair', click: () => app.quit() },
     ])
   tray.setContextMenu(menu())
 }
+
+if (isWin) app.setAppUserModelId('com.claude.dynamic-island')
 
 app.whenReady().then(() => {
   if (isMac && app.dock) app.dock.hide()
