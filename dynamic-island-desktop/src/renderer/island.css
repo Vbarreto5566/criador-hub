@@ -1,0 +1,129 @@
+:root {
+  --blue: #0a84ff;
+  --orange: #ff9f0a;
+  --red: #ff453a;
+  --green: #32d74b;
+  --ink2: rgba(235, 235, 245, 0.62);
+  --ink3: rgba(235, 235, 245, 0.36);
+  --h: 36.85px;
+  --inset: 7.2px;
+  --spring: cubic-bezier(0.34, 1.32, 0.52, 1);
+  --top: 6px;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html, body {
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#island {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  width: 190px;
+  height: var(--h);
+  transform: translateX(-50%);
+  background: #000;
+  color: #fff;
+  border-radius: calc(var(--h) / 2);
+  overflow: hidden;
+  cursor: default;
+  transition:
+    width 0.52s var(--spring),
+    height 0.52s var(--spring),
+    border-radius 0.52s var(--spring),
+    opacity 0.3s ease,
+    transform 0.45s var(--spring),
+    background-color 0.5s ease;
+}
+
+#island.hidden { opacity: 0; transform: translateX(-50%) scale(0.6); pointer-events: none; }
+#island.open { border-radius: 26px; }
+#island.pop { animation: pop 0.55s var(--spring); }
+
+#row {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: var(--h);
+  width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--inset);
+  white-space: nowrap;
+}
+
+#glyph { width: 22px; height: 22px; flex: none; position: relative; display: block; }
+#glyph svg { width: 22px; height: 22px; display: block; overflow: visible; }
+#glyph::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+#title { font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
+#stats { font-size: 12.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+#badge { font-size: 11.5px; font-weight: 600; color: #000; background: var(--ink2); border-radius: 9px; padding: 1px 6px; display: none; }
+#badge.on { display: inline-block; }
+
+#eq { display: none; align-items: center; gap: 3px; height: 16px; flex: none; }
+#eq i { display: block; width: 3px; height: 6px; border-radius: 1.5px; background: var(--blue); animation: eq 0.9s ease-in-out infinite; }
+#eq i:nth-child(2) { animation-delay: 0.15s; }
+#eq i:nth-child(3) { animation-delay: 0.3s; }
+
+.working #eq { display: inline-flex; }
+.working #glyph svg .arc { transform-origin: 11px 11px; animation: spin 1s linear infinite; }
+
+.waiting #title { color: var(--orange); }
+.waiting.permission #title { color: var(--red); }
+.waiting #glyph::before { background: var(--orange); animation: halo 1.2s ease-out infinite; }
+.waiting.permission #glyph::before { background: var(--red); }
+.waiting.pulse { animation: tint 1.2s ease-in-out infinite; }
+.waiting.permission.pulse { animation: tint-red 1.2s ease-in-out infinite; }
+.waiting.calm #glyph::before { animation: none; opacity: 0; }
+
+.rest #title, .rest #stats, .rest #eq { display: none; }
+
+#detail {
+  position: absolute;
+  top: calc(var(--h) - 2px);
+  left: 18px;
+  right: 18px;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.25s ease, transform 0.4s var(--spring);
+  pointer-events: none;
+}
+.open #detail { opacity: 1; transform: none; transition-delay: 0.08s; }
+
+.line { display: flex; align-items: center; gap: 8px; height: 24px; font-size: 12.5px; color: var(--ink2); white-space: nowrap; overflow: hidden; }
+.line b { color: #fff; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.line .k { width: 64px; flex: none; color: var(--ink3); }
+.bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.16); overflow: hidden; min-width: 40px; }
+.bar > i { display: block; height: 100%; border-radius: 2px; background: var(--blue); transition: width 0.6s var(--spring); }
+.bar.warn > i { background: var(--orange); }
+.bar.crit > i { background: var(--red); }
+.bar.unknown > i { background: var(--ink3); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes eq { 0%, 100% { height: 6px; } 50% { height: 16px; } }
+@keyframes halo { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes tint { 0%, 100% { background-color: #000; } 50% { background-color: #2e1800; } }
+@keyframes tint-red { 0%, 100% { background-color: #000; } 50% { background-color: #330806; } }
+@keyframes pop { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(1.07); } 100% { transform: translateX(-50%) scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #island { transition-duration: 0.01s; }
+  .waiting.pulse, .waiting #glyph::before, #eq i, .working #glyph svg .arc { animation: none; }
+}

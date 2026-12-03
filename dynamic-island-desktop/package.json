@@ -1,0 +1,18 @@
+{
+  "name": "claude-dynamic-island",
+  "version": "0.1.0",
+  "description": "Dynamic Island para o desktop: mostra o estado das suas sessões do Claude Code numa pílula flutuante.",
+  "main": "src/main.js",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "hooks:install": "node scripts/hooks.js install",
+    "hooks:uninstall": "node scripts/hooks.js uninstall",
+    "hooks:status": "node scripts/hooks.js status"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1"
+  }
+}
